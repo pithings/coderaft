@@ -57,6 +57,16 @@ describe("Copilot/chat wiring removal (product.json)", () => {
   });
 });
 
+describe("Extension uninstall (server-main.js)", () => {
+  it("guards the chat agent comparison before walking extension packs", () => {
+    const walk = serverMain.match(
+      /getAllPackExtensionsToUninstall\([^)]*\)\{.*?\.manifest\.extensionPack/,
+    )?.[0];
+    expect(walk).toContain("if(this.productService.defaultChatAgent&&");
+    expect(walk).not.toMatch(/if\([\w$]+\([^;]*defaultChatAgent\.extensionId/);
+  });
+});
+
 describe("Workbench default settings (server-main.js)", () => {
   it("injects configurationDefaults with AI features disabled", () => {
     expect(serverMain).toContain("configurationDefaults:");
