@@ -24,6 +24,7 @@
 //
 //   - Platform-not-supported throw (Termux/android startup) in three entry files
 //   - Copilot/chat wiring in product.json
+//   - Chat agent check during extension uninstall in server-main.js
 //   - Default workbench settings injected into server-main.js
 //
 // Note: earlier versions also rewrote an ESM `module.register()` loader hook in
@@ -152,6 +153,15 @@ function patchProductJson(src: string): string {
 // true to fully hide the chat setup UI (e.g. the "Sign in to use AI Features"
 // button in the Accounts menu / status bar).
 function patchServerMain(code: string): string {
+  // product.json no longer defines defaultChatAgent. The web server (unlike
+  // install.mjs) runs the pack walk without a CLI fallback, even for singles.
+  const agentCheck =
+    /if\(([\w$]+\([\w$]+\.identifier,\{id:this\.productService\.defaultChatAgent\.extensionId\}\))\)return\[\]/g;
+  if (code.match(agentCheck)?.length !== 1) {
+    throw new Error("server-main.js: expected one uninstall chat agent check");
+  }
+  code = code.replace(agentCheck, "if(this.productService.defaultChatAgent&&$1)return[]");
+
   const configDefaults = {
     "chat.disableAIFeatures": true,
     "workbench.disableAICustomizations": true,
